@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>物料管理</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 28px;
+      background: #eef3f8;
+      color: #333;
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    }
+
+    .panel {
+      max-width: 1180px;
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      box-shadow: 0 8px 24px rgba(31, 55, 88, 0.08);
+    }
+
+    .search-panel {
+      padding: 28px 30px 26px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 8px;
+      color: #666;
+      font-size: 14px;
+    }
+
+    .field input {
+      width: 100%;
+      height: 46px;
+      padding: 0 14px;
+      border: 1px solid #d7e0d8;
+      border-radius: 10px;
+      background: #fbfdfb;
+      outline: none;
+      font-size: 15px;
+      color: #333;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .field input:focus {
+      border-color: #167a78;
+      box-shadow: 0 0 0 3px rgba(22, 122, 120, 0.12);
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    button {
+      height: 44px;
+      padding: 0 22px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 600;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: #0f6668;
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #0b5557;
+    }
+
+    .btn-reset {
+      background: #f3ead9;
+      color: #806d4d;
+    }
+
+    .btn-reset:hover {
+      background: #ece0ca;
+    }
+
+    .result-title {
+      max-width: 1180px;
+      margin: 26px auto 14px;
+      color: #0f6668;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .table-panel {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 10px 18px 18px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      box-shadow: 0 8px 24px rgba(31, 55, 88, 0.08);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      height: 58px;
+      padding: 0 18px;
+      text-align: left;
+      color: #34495e;
+      font-size: 16px;
+      font-weight: 700;
+      background: #eaf4fb;
+    }
+
+    thead th:first-child {
+      border-top-left-radius: 10px;
+    }
+
+    thead th:last-child {
+      border-top-right-radius: 10px;
+    }
+
+    tbody td {
+      height: 58px;
+      padding: 0 18px;
+      border-bottom: 1px solid #eef1f4;
+      font-size: 15px;
+      color: #3d4650;
+    }
+
+    tbody tr {
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    tbody tr:hover {
+      background: #f7fbfc;
+    }
+
+    tbody tr.selected {
+      background: #e8f6f5;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 36px 0;
+      color: #999;
+    }
+
+    .toast {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      padding: 12px 22px;
+      border-radius: 10px;
+      background: rgba(31, 41, 55, 0.92);
+      color: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 900px) {
+      .form-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 14px;
+      }
+
+      .search-panel {
+        padding: 20px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      .table-panel {
+        overflow-x: auto;
+      }
+
+      table {
+        min-width: 650px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <section class="panel search-panel">
+    <div class="form-grid">
+      <div class="field">
+        <label for="code">编码</label>
+        <input id="code" type="text" placeholder="请输入编码" />
+      </div>
+      <div class="field">
+        <label for="name">名称</label>
+        <input id="name" type="text" placeholder="请输入名称" />
+      </div>
+      <div class="field">
+        <label for="category">分类</label>
+        <input id="category" type="text" placeholder="请输入分类" />
+      </div>
+      <div class="field">
+        <label for="unit">单位</label>
+        <input id="unit" type="text" placeholder="请输入单位" />
+      </div>
+    </div>
+
+    <div class="button-row">
+      <button class="btn-primary" id="addBtn">新增</button>
+      <button class="btn-primary" id="updateBtn">修改</button>
+      <button class="btn-primary" id="deleteBtn">删除</button>
+      <button class="btn-primary" id="searchBtn">查询</button>
+      <button class="btn-primary" id="allBtn">全部</button>
+      <button class="btn-reset" id="resetBtn">重置</button>
+    </div>
+  </section>
+
+  <div class="result-title" id="resultTitle">目录 8 项 · 显示 8 项</div>
+
+  <section class="table-panel">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 10%">序号</th>
+          <th style="width: 20%">编码</th>
+          <th style="width: 24%">名称</th>
+          <th style="width: 22%">分类</th>
+          <th style="width: 14%">单位</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </section>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const initialData = [
+      { code: "物料001", name: "外锅体", category: "结构", unit: "件" },
+      { code: "物料002", name: "内胆", category: "结构", unit: "件" },
+      { code: "物料003", name: "发热盘", category: "电气", unit: "件" },
+      { code: "物料004", name: "温控线", category: "电气", unit: "根" },
+      { code: "物料005", name: "上盖", category: "结构", unit: "件" },
+      { code: "物料006", name: "密封圈", category: "结构", unit: "件" },
+      { code: "物料007", name: "螺母", category: "辅料", unit: "件" },
+      { code: "物料008", name: "控制面板", category: "结构", unit: "件" }
+    ];
+
+    let materials = [...initialData];
+    let selectedCode = null;
+
+    const codeInput = document.getElementById("code");
+    const nameInput = document.getElementById("name");
+    const categoryInput = document.getElementById("category");
+    const unitInput = document.getElementById("unit");
+    const tableBody = document.getElementById("tableBody");
+    const resultTitle = document.getElementById("resultTitle");
+    const toast = document.getElementById("toast");
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 1800);
+    }
+
+    function getFormData() {
+      return {
+        code: codeInput.value.trim(),
+        name: nameInput.value.trim(),
+        category: categoryInput.value.trim(),
+        unit: unitInput.value.trim()
+      };
+    }
+
+    function clearForm() {
+      codeInput.value = "";
+      nameInput.value = "";
+      categoryInput.value = "";
+      unitInput.value = "";
+      selectedCode = null;
+      renderTable(materials);
+    }
+
+    function fillForm(item) {
+      codeInput.value = item.code;
+      nameInput.value = item.name;
+      categoryInput.value = item.category;
+      unitInput.value = item.unit;
+      selectedCode = item.code;
+      renderTable(materials);
+    }
+
+    function renderTable(list) {
+      tableBody.innerHTML = "";
+
+      if (list.length === 0) {
+        tableBody.innerHTML = `
+          <tr>
+            <td colspan="5" class="empty">暂无匹配数据</td>
+          </tr>
+        `;
+      } else {
+        list.forEach((item, index) => {
+          const tr = document.createElement("tr");
+          if (item.code === selectedCode) {
+            tr.classList.add("selected");
+          }
+
+          tr.innerHTML = `
+            <td>${index + 1}</td>
+            <td>${item.code}</td>
+            <td>${item.name}</td>
+            <td>${item.category}</td>
+            <td>${item.unit}</td>
+          `;
+
+          tr.addEventListener("click", () => {
+            fillForm(item);
+          });
+
+          tableBody.appendChild(tr);
+        });
+      }
+
+      resultTitle.textContent = `目录 ${materials.length} 项 · 显示 ${list.length} 项`;
+    }
+
+    function addMaterial() {
+      const data = getFormData();
+
+      if (!data.code || !data.name || !data.category || !data.unit) {
+        showToast("请完整填写编码、名称、分类和单位");
+        return;
+      }
+
+      if (materials.some(item => item.code === data.code)) {
+        showToast("该编码已存在");
+        return;
+      }
+
+      materials.push(data);
+      selectedCode = data.code;
+      renderTable(materials);
+      showToast("新增成功");
+    }
+
+    function updateMaterial() {
+      const data = getFormData();
+
+      if (!data.code) {
+        showToast("请输入要修改的物料编码");
+        return;
+      }
+
+      const index = materials.findIndex(item => item.code === data.code);
+
+      if (index === -1) {
+        showToast("未找到对应编码");
+        return;
+      }
+
+      if (!data.name || !data.category || !data.unit) {
+        showToast("请完整填写名称、分类和单位");
+        return;
+      }
+
+      materials[index] = data;
+      selectedCode = data.code;
+      renderTable(materials);
+      showToast("修改成功");
+    }
+
+    function deleteMaterial() {
+      const data = getFormData();
+
+      if (!data.code) {
+        showToast("请输入或选择要删除的物料编码");
+        return;
+      }
+
+      const index = materials.findIndex(item => item.code === data.code);
+
+      if (index === -1) {
+        showToast("未找到对应编码");
+        return;
+      }
+
+      if (!confirm(`确定删除「${materials[index].name}」吗？`)) {
+        return;
+      }
+
+      materials.splice(index, 1);
+      selectedCode = null;
+      clearForm();
+      renderTable(materials);
+      showToast("删除成功");
+    }
+
+    function searchMaterials() {
+      const data = getFormData();
+
+      const result = materials.filter(item => {
+        return (
+          (!data.code || item.code.includes(data.code)) &&
+          (!data.name || item.name.includes(data.name)) &&
+          (!data.category || item.category.includes(data.category)) &&
+          (!data.unit || item.unit.includes(data.unit))
+        );
+      });
+
+      renderTable(result);
+      showToast(`查询完成，共 ${result.length} 条`);
+    }
+
+    document.getElementById("addBtn").addEventListener("click", addMaterial);
+    document.getElementById("updateBtn").addEventListener("click", updateMaterial);
+    document.getElementById("deleteBtn").addEventListener("click", deleteMaterial);
+    document.getElementById("searchBtn").addEventListener("click", searchMaterials);
+    document.getElementById("allBtn").addEventListener("click", () => {
+      clearForm();
+      showToast("已显示全部数据");
+    });
+    document.getElementById("resetBtn").addEventListener("click", clearForm);
+
+    renderTable(materials);
+  </script>
+</body>
+</html>
