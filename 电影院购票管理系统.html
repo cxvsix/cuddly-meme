@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星幕影城 · 购票管理系统</title>
+<style>
+:root{
+  --bg:#0a0d13; --panel:#141922; --panel2:#1a2130; --line:#27313f;
+  --txt:#e9eef7; --muted:#8895a8; --red:#e50914; --red2:#ff2d3d;
+  --gold:#f5c451; --green:#2fcf8a; --blue:#4b9bff; --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--txt); min-height:100vh; font-size:14px; line-height:1.6;
+  background:
+    radial-gradient(1100px 560px at 15% -12%,rgba(229,9,20,.20),transparent 62%),
+    radial-gradient(900px 520px at 92% -6%,rgba(245,196,81,.10),transparent 58%),
+    var(--bg);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit;font-size:14px}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#2b3646;border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ===== 顶栏 ===== */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  backdrop-filter:blur(14px);
+  background:rgba(10,13,19,.82);
+  border-bottom:1px solid var(--line);
+}
+.topbar-in{max-width:1280px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:.5px;white-space:nowrap}
+.logo .mark{
+  width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:18px;
+  background:linear-gradient(135deg,var(--red),#7a0610);box-shadow:0 6px 18px rgba(229,9,20,.38);
+}
+.logo small{display:block;font-size:10px;color:var(--muted);font-weight:400;letter-spacing:2px}
+nav{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;flex:1;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{
+  padding:8px 14px;border-radius:10px;color:var(--muted);font-size:13.5px;white-space:nowrap;
+  transition:.18s;border:1px solid transparent;
+}
+nav button:hover{color:var(--txt);background:var(--panel2)}
+nav button.on{color:#fff;background:linear-gradient(135deg,var(--red),#a8060f);box-shadow:0 6px 16px rgba(229,9,20,.32);font-weight:600}
+.save-hint{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+
+/* ===== 布局 ===== */
+main{max-width:1280px;margin:0 auto;padding:26px 22px 70px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.page-head h1{font-size:22px;font-weight:700;letter-spacing:.5px}
+.page-head p{color:var(--muted);font-size:13px;margin-top:2px}
+.card{background:linear-gradient(180deg,var(--panel),#111620);border:1px solid var(--line);border-radius:var(--radius)}
+.pad{padding:18px 20px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.spread{justify-content:space-between}
+
+/* ===== 按钮 ===== */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:9px 16px;border-radius:10px;font-size:13.5px;font-weight:600;
+  background:var(--panel2);border:1px solid var(--line);color:var(--txt);transition:.16s;white-space:nowrap;
+}
+.btn:hover{background:#232c3c;transform:translateY(-1px)}
+.btn:active{transform:none}
+.btn.primary{background:linear-gradient(135deg,var(--red),#b0060f);border-color:transparent;box-shadow:0 8px 20px rgba(229,9,20,.30)}
+.btn.primary:hover{box-shadow:0 10px 26px rgba(229,9,20,.45)}
+.btn.gold{background:linear-gradient(135deg,#f5c451,#d99b1c);color:#22190a;border-color:transparent}
+.btn.danger{background:rgba(229,9,20,.12);border-color:rgba(229,9,20,.4);color:#ff7b83}
+.btn.danger:hover{background:rgba(229,9,20,.22)}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 11px;font-size:12.5px;border-radius:8px;font-weight:500}
+.btn:disabled{opacity:.42;cursor:not-allowed;transform:none!important;box-shadow:none}
+
+/* ===== 表单 ===== */
+.field{display:flex;flex-direction:column;gap:6px;min-width:120px}
+.field label{font-size:12px;color:var(--muted);letter-spacing:.3px}
+.field input,.field select,.field textarea{
+  background:#0e131c;border:1px solid var(--line);border-radius:9px;padding:9px 11px;color:var(--txt);
+  outline:none;transition:.16s;width:100%;
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:rgba(229,9,20,.65);box-shadow:0 0 0 3px rgba(229,9,20,.13)}
+.field textarea{resize:vertical;min-height:70px}
+
+/* ===== 影片网格 ===== */
+.hero{
+  border-radius:18px;padding:26px 30px;margin-bottom:24px;position:relative;overflow:hidden;
+  background:linear-gradient(120deg,rgba(229,9,20,.20),rgba(20,25,34,.9) 55%),#141922;
+  border:1px solid var(--line);
+}
+.hero::after{content:"";position:absolute;right:-60px;top:-70px;width:280px;height:280px;border-radius:50%;
+  background:radial-gradient(circle,rgba(245,196,81,.22),transparent 70%)}
+.hero h2{font-size:24px;margin-bottom:6px;letter-spacing:.5px}
+.hero p{color:#b6c2d4;font-size:13.5px;max-width:560px}
+.hero .tags{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.hero .tags span{font-size:11.5px;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:#c9d4e4}
+
+.movie-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:18px}
+.movie-card{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--panel);transition:.2s;cursor:pointer;display:flex;flex-direction:column}
+.movie-card:hover{transform:translateY(-4px);border-color:rgba(229,9,20,.55);box-shadow:0 16px 34px rgba(0,0,0,.45)}
+.poster{aspect-ratio:2/3;position:relative;display:grid;place-items:center;overflow:hidden}
+.poster .emoji{font-size:44px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.5));opacity:.95}
+.poster .ptitle{
+  position:absolute;bottom:10px;left:0;right:0;text-align:center;font-weight:800;font-size:15px;
+  letter-spacing:1px;text-shadow:0 2px 10px rgba(0,0,0,.8);padding:0 8px;
+}
+.poster .rating{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.62);color:var(--gold);
+  font-size:12px;font-weight:700;padding:2px 7px;border-radius:20px;backdrop-filter:blur(4px)}
+.poster .status{position:absolute;top:8px;left:8px;font-size:11px;padding:2px 8px;border-radius:6px;font-weight:600}
+.status.onsale{background:rgba(229,9,20,.9)}
+.status.coming{background:rgba(75,155,255,.9)}
+.status.off{background:rgba(120,130,145,.9)}
+.movie-info{padding:11px 13px 13px;flex:1;display:flex;flex-direction:column;gap:4px}
+.movie-info .nm{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.movie-info .meta{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ===== 购票详情 ===== */
+.buy-layout{display:grid;grid-template-columns:1fr 316px;gap:20px;align-items:start}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;margin-bottom:14px}
+.back:hover{color:var(--txt)}
+.detail-top{display:flex;gap:18px;margin-bottom:18px;flex-wrap:wrap}
+.detail-poster{width:112px;aspect-ratio:2/3;border-radius:12px;display:grid;place-items:center;font-size:36px;flex-shrink:0;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.detail-info{flex:1;min-width:220px}
+.detail-info h2{font-size:21px;margin-bottom:6px}
+.kv{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:6px}
+.kv b{color:#cfd9e8;font-weight:500}
+.desc{font-size:13px;color:#a9b6c8;margin-top:10px;line-height:1.75}
+
+.date-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:16px}
+.date-chip{
+  min-width:70px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);
+  text-align:center;transition:.16s;flex-shrink:0;
+}
+.date-chip .d{font-size:13px;font-weight:600}
+.date-chip .w{font-size:11px;color:var(--muted)}
+.date-chip:hover{background:var(--panel2)}
+.date-chip.on{background:linear-gradient(160deg,rgba(229,9,20,.28),rgba(229,9,20,.08));border-color:rgba(229,9,20,.7)}
+.date-chip.on .w{color:#ffb3b8}
+
+.hall-block{margin-bottom:16px}
+.hall-name{font-size:13px;color:var(--muted);margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.hall-name b{color:var(--txt);font-size:13.5px;font-weight:600}
+.badge{font-size:10.5px;padding:1px 7px;border-radius:5px;background:rgba(245,196,81,.14);color:var(--gold);border:1px solid rgba(245,196,81,.3)}
+.show-list{display:flex;gap:9px;flex-wrap:wrap}
+.show-btn{
+  padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:#0f141d;text-align:left;
+  transition:.16s;min-width:104px;
+}
+.show-btn .t{font-size:14px;font-weight:700;letter-spacing:.4px}
+.show-btn .p{font-size:11.5px;color:var(--muted);margin-top:1px}
+.show-btn:hover:not(:disabled){border-color:rgba(229,9,20,.7);background:#171e29}
+.show-btn.on{background:linear-gradient(160deg,rgba(229,9,20,.26),rgba(229,9,20,.05));border-color:rgba(229,9,20,.85)}
+.show-btn.on .p{color:#ffb3b8}
+.show-btn:disabled{opacity:.36;cursor:not-allowed}
+.show-btn .tag{font-size:10px;color:var(--muted);display:block}
+
+/* ===== 座位图 ===== */
+.seat-wrap{margin-top:8px;padding:20px 12px 22px;border-radius:14px;background:radial-gradient(600px 220px at 50% 0%,rgba(75,155,255,.10),transparent 70%),#0d121a;border:1px solid var(--line);overflow-x:auto}
+.screen{
+  height:26px;margin:0 auto 22px;max-width:78%;border-radius:0 0 100% 100%/0 0 26px 26px;
+  background:linear-gradient(180deg,rgba(220,235,255,.32),rgba(220,235,255,.02));
+  box-shadow:0 8px 30px rgba(160,200,255,.18);
+  display:grid;place-items:center;font-size:10.5px;letter-spacing:4px;color:#9fb4d0;padding-top:2px;
+}
+.seat-map{display:flex;flex-direction:column;gap:6px;align-items:center;min-width:max-content;padding:0 6px}
+.seat-row{display:flex;gap:5px;align-items:center}
+.row-label{width:18px;font-size:10.5px;color:#5d6b80;text-align:center;flex-shrink:0}
+.seat{
+  width:27px;height:25px;border-radius:6px 6px 4px 4px;font-size:10px;color:#a8b8cd;
+  background:#28323f;border:1px solid #3a475c;transition:.13s;display:grid;place-items:center;padding:0;
+}
+.seat:hover:not(:disabled){background:#3a4c66;transform:translateY(-2px);color:#e6efff;border-color:#5a7699}
+.seat.selected{background:linear-gradient(180deg,var(--red2),#c20812);border-color:#ff6b74;color:#fff;font-weight:700;box-shadow:0 4px 12px rgba(229,9,20,.5);transform:translateY(-2px)}
+.seat.sold{background:transparent;border:1px dashed #2e3745;color:#414b5a;cursor:not-allowed;text-decoration:line-through}
+.aisle{width:16px;flex-shrink:0}
+.legend{display:flex;gap:16px;justify-content:center;margin-top:18px;font-size:11.5px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:13px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+.legend .a{background:#28323f;border:1px solid #3a475c}
+.legend .b{background:linear-gradient(180deg,var(--red2),#c20812);border:1px solid #ff6b74}
+.legend .c{background:transparent;border:1px dashed #2e3745}
+
+/* ===== 结算侧栏 ===== */
+.summary{position:sticky;top:78px;padding:18px 18px 20px}
+.summary h3{font-size:14px;margin-bottom:14px;letter-spacing:.4px;display:flex;align-items:center;gap:7px}
+.sum-line{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;color:var(--muted);gap:12px}
+.sum-line b{color:var(--txt);font-weight:500;text-align:right}
+.sum-line .seats-txt{color:var(--gold);font-weight:600;max-width:180px;text-align:right;word-break:break-all}
+.divider{height:1px;background:var(--line);margin:12px 0}
+.total-row{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 16px}
+.total-row .lb{font-size:13px;color:var(--muted)}
+.total-row .val{font-size:26px;font-weight:800;color:var(--gold);letter-spacing:.5px}
+.total-row .val small{font-size:14px;font-weight:600;margin-right:2px}
+.tip{font-size:11.5px;color:#6f7d92;line-height:1.7;margin-top:12px}
+
+/* ===== 表格 ===== */
+.tbl-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--line);background:var(--panel)}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+th{
+  text-align:left;padding:12px 14px;font-size:11.5px;font-weight:600;color:#75839a;
+  letter-spacing:.6px;background:#10151e;border-bottom:1px solid var(--line);white-space:nowrap;
+}
+td{padding:12px 14px;border-bottom:1px solid rgba(39,49,63,.6);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:rgba(255,255,255,.022)}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;letter-spacing:.3px}
+.pill{font-size:11px;padding:2px 9px;border-radius:20px;font-weight:600;display:inline-block}
+.pill.paid{background:rgba(47,207,138,.15);color:var(--green);border:1px solid rgba(47,207,138,.3)}
+.pill.refunded{background:rgba(140,150,165,.13);color:#98a5b8;border:1px solid rgba(140,150,165,.25)}
+.pill.onsale{background:rgba(229,9,20,.15);color:#ff8189;border:1px solid rgba(229,9,20,.32)}
+.pill.coming{background:rgba(75,155,255,.15);color:#7db4ff;border:1px solid rgba(75,155,255,.3)}
+.pill.off{background:rgba(120,130,145,.14);color:#93a0b2;border:1px solid rgba(120,130,145,.26)}
+.empty{padding:52px 20px;text-align:center;color:var(--muted);font-size:13.5px}
+.empty .big{font-size:38px;opacity:.35;display:block;margin-bottom:10px}
+
+/* ===== 统计 ===== */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:20px}
+.kpi{padding:18px 20px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(160deg,var(--panel),#101620);position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent,var(--red))}
+.kpi .lb{font-size:12px;color:var(--muted);letter-spacing:.4px}
+.kpi .val{font-size:27px;font-weight:800;margin-top:6px;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.kpi .sub{font-size:11.5px;color:#6f7d92;margin-top:2px}
+.bars{display:flex;flex-direction:column;gap:14px}
+.bar-item .bl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;gap:10px}
+.bar-item .bl span:last-child{color:var(--gold);font-weight:600;font-variant-numeric:tabular-nums}
+.bar-bg{height:9px;border-radius:20px;background:#182130;overflow:hidden}
+.bar-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,var(--red),#ff8a5b);transition:width .5s cubic-bezier(.22,1,.36,1)}
+.grid-2{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:start}
+.hall-stat{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px dashed rgba(39,49,63,.8);font-size:13px;gap:12px}
+.hall-stat:last-child{border-bottom:none}
+.hall-stat .n{color:#cfd9e8}
+.hall-stat .v{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
+
+/* ===== 弹层 ===== */
+.overlay{position:fixed;inset:0;background:rgba(4,6,10,.74);backdrop-filter:blur(6px);z-index:100;
+  display:grid;place-items:center;padding:22px;animation:fade .18s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{
+  width:min(560px,100%);max-height:88vh;overflow-y:auto;border-radius:18px;
+  background:linear-gradient(180deg,#171d28,#111620);border:1px solid #2c3646;
+  box-shadow:0 30px 80px rgba(0,0,0,.65);animation:pop .22s cubic-bezier(.22,1,.36,1);
+}
+@keyframes pop{from{transform:translateY(14px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.modal-h{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.modal-h h3{font-size:15.5px;letter-spacing:.3px}
+.modal-h .x{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--muted);font-size:18px}
+.modal-h .x:hover{background:var(--panel2);color:var(--txt)}
+.modal-b{padding:20px}
+.modal-f{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--line);background:rgba(0,0,0,.16)}
+
+/* ===== 电影票 ===== */
+.ticket{border-radius:16px;overflow:hidden;background:#f6f4ee;color:#1b1b1b;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.ticket-top{background:linear-gradient(135deg,#e50914,#8a0510);color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
+.ticket-top .cn{font-weight:800;font-size:15px;letter-spacing:2px}
+.ticket-top .en{font-size:10px;letter-spacing:3px;opacity:.8}
+.ticket-body{padding:18px 20px 16px}
+.ticket-movie{font-size:19px;font-weight:800;letter-spacing:.5px}
+.ticket-sub{font-size:12.5px;color:#666;margin-top:3px}
+.ticket-seats{margin:14px 0 6px;display:flex;gap:7px;flex-wrap:wrap}
+.ticket-seats span{background:#e50914;color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px}
+.perf{height:0;border-top:2px dashed rgba(0,0,0,.18);margin:16px -20px;position:relative}
+.perf::before,.perf::after{content:"";position:absolute;top:-9px;width:18px;height:18px;border-radius:50%;background:#111620}
+.perf::before{left:-9px}
+.perf::after{right:-9px}
+.tk-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px 16px;font-size:12.5px}
+.tk-grid div span{color:#8a8a8a;display:block;font-size:11px}
+.tk-grid div b{font-size:13.5px;font-weight:700}
+.code-box{margin-top:16px;background:#1b1b1b;color:#f5c451;border-radius:11px;padding:12px;text-align:center}
+.code-box .lb{font-size:10.5px;letter-spacing:3px;opacity:.6}
+.code-box .code{font-size:26px;font-weight:800;letter-spacing:9px;font-variant-numeric:tabular-nums}
+
+/* ===== toast ===== */
+#toast{position:fixed;left:50%;bottom:40px;transform:translate(-50%,20px);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast-item{
+  background:rgba(24,31,43,.96);border:1px solid #33405280;color:var(--txt);padding:10px 18px;border-radius:10px;
+  font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.5);animation:tin .25s ease;max-width:80vw;
+}
+.toast-item.err{border-color:rgba(229,9,20,.55);color:#ff9ba1}
+.toast-item.ok{border-color:rgba(47,207,138,.5);color:#8ff0c4}
+@keyframes tin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+@media (max-width:900px){
+  .buy-layout{grid-template-columns:1fr}
+  .grid-2{grid-template-columns:1fr}
+  .summary{position:static}
+  main{padding:18px 14px 60px}
+  .topbar-in{padding:10px 14px;gap:12px}
+  .save-hint{display:none}
+  .seat{width:23px;height:22px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="logo">
+      <div class="mark">🎬</div>
+      <div>星幕影城<small>STARMUX CINEMA</small></div>
+    </div>
+    <nav id="nav"></nav>
+    <div class="save-hint"><span class="dot"></span>数据本地实时保存</div>
+  </div>
+</header>
+
+<main id="view"></main>
+<div id="modalRoot"></div>
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   星幕影城 · 电影院购票管理系统
+   纯前端单文件 · 原生 JS · localStorage 持久化
+   ========================================================= */
+
+/* ---------------- 基础工具 ---------------- */
+const KEY = 'starmux_cinema_v1';
+const $ = (s, r = document) => r.querySelector(s);
+const pad2 = n => (n < 10 ? '0' + n : '' + n);
+const todayISO = () => isoDate(new Date());
+const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const money = n => '¥' + Number(n || 0).toFixed(0);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function uid(p) { return p + Math.random().toString(36).slice(2, 8).toUpperCase(); }
+function isoDate(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function weekOf(dateStr) { return WEEK[new Date(dateStr + 'T00:00:00').getDay()]; }
+function hm2min(t) { const a = String(t).split(':'); return (+a[0]) * 60 + (+a[1] || 0); }
+function min2hm(m) { return pad2(Math.floor(m / 60) % 24) + ':' + pad2(m % 60); }
+function fmtDateCn(s) { const a = s.split('-'); return a[1] + '月' + a[2] + '日'; }
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function nowMin() { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+
+/* ---------------- 海报主题 ---------------- */
+const POSTERS = {
+  violet: { g: 'linear-gradient(150deg,#6a11cb,#2b1055 55%,#0f0c29)', e: '🌌' },
+  fire: { g: 'linear-gradient(150deg,#f12711,#7a1503 60%,#1a0500)', e: '🔥' },
+  jade: { g: 'linear-gradient(150deg,#0ba360,#0a3d3d 60%,#04120f)', e: '🐉' },
+  rose: { g: 'linear-gradient(150deg,#ff6a00,#c31432 60%,#3d0716)', e: '🌅' },
+  night: { g: 'linear-gradient(150deg,#3a4a63,#1c2431 60%,#0b0e14)', e: '🌃' },
+  ocean: { g: 'linear-gradient(150deg,#26d0ce,#1a2980 65%,#0a1230)', e: '🌊' },
+  gold: { g: 'linear-gradient(150deg,#f7d070,#b38728 55%,#3d2a05)', e: '👑' },
+  snow: { g: 'linear-gradient(150deg,#cfe3f7,#5b7fa6 60%,#1e2c3d)', e: '❄️' }
+};
+const STATUS_TXT = { onsale: '热映中', coming: '即将上映', off: '已下架' };
+
+/* ---------------- 初始数据 ---------------- */
+function seedState() {
+  const halls = [
+    { id: 'H1', name: '1号厅', type: 'IMAX', rows: 10, cols: 14, extra: 25 },
+    { id: 'H2', name: '2号厅', type: '3D', rows: 8, cols: 12, extra: 10 },
+    { id: 'H3', name: '3号厅', type: '情侣', rows: 6, cols: 10, extra: 20 },
+    { id: 'H4', name: '4号厅', type: '巨幕', rows: 11, cols: 16, extra: 15 }
+  ];
+  const movies = [
+    { id: 'M1', name: '星海边境', genre: '科幻 / 冒险', duration: 148, director: '陆沉舟', actors: '陈砚、林知夏', poster: 'violet', rating: 8.7, status: 'onsale', desc: '一支勘探队穿越虫洞抵达未知星域，在时间流速错乱的边境线上寻找人类第二家园。' },
+    { id: 'M2', name: '长夜将尽', genre: '悬疑 / 犯罪', duration: 122, director: '周戎', actors: '张野、苏晚', poster: 'night', rating: 8.2, status: 'onsale', desc: '连环失踪案指向十年前一桩旧卷宗，刑警与嫌犯在十二小时里反复交换身份与真相。' },
+    { id: 'M3', name: '山海行·归墟', genre: '奇幻 / 古装', duration: 131, director: '白鹤', actors: '沈昭、云萝', poster: 'jade', rating: 7.9, status: 'onsale', desc: '山海图残卷现世，少年执剑入归墟，与守渊一族共赴一场跨越千年的约定。' },
+    { id: 'M4', name: '我们的夏天', genre: '剧情 / 青春', duration: 105, director: '何未见', actors: '许星、周小满', poster: 'rose', rating: 8.4, status: 'onsale', desc: '高考后的漫长暑假，两个少年在小城天台重新认识了彼此，也重新认识了自己。' },
+    { id: 'M5', name: '极速边缘', genre: '动作 / 赛车', duration: 118, director: '韩烈', actors: '江野、雷米', poster: 'fire', rating: 7.6, status: 'onsale', desc: '地下赛车的最后一场赌注，赢的人拿到自由，输的人留下全部。' },
+    { id: 'M6', name: '小小探险队', genre: '动画 / 合家欢', duration: 92, director: '糖豆工作室', actors: '板栗、团子（配音）', poster: 'ocean', rating: 8.9, status: 'onsale', desc: '一只不会游泳的小水獭，带着三个奇怪伙伴出发，去寻找会唱歌的深海灯塔。' },
+    { id: 'M7', name: '雪线之上', genre: '纪录 / 剧情', duration: 96, director: '高岭', actors: '登山队群像', poster: 'snow', rating: 8.1, status: 'coming', desc: '一支业余登山队挑战未登峰，暴风雪来临时他们只能选择留下一人。' },
+    { id: 'M8', name: '金玉满堂', genre: '喜剧 / 家庭', duration: 108, director: '钱多多', actors: '王有福、柳如意', poster: 'gold', rating: 7.4, status: 'coming', desc: '一家人为了祖传的一只碗闹得天翻地覆，最后发现碗里装的其实是团圆。' }
+  ];
+  const st = {
+    movies, halls,
+    shows: buildSchedule(movies, halls),
+    orders: [],
+    tab: 'buy',
+    buy: { movieId: null, showId: null, seats: [], date: todayISO() },
+    seedTime: Date.now()
+  };
+  return st;
+}
+
+function basePrice(hall, startMin) {
+  let p = 35 + (hall.extra || 0);
+  if (startMin >= 18 * 60) p += 10;
+  else if (startMin < 12 * 60) p -= 5;
+  return p;
+}
+
+function buildSchedule(movies, halls) {
+  const shows = [];
+  const onsale = movies.filter(m => m.status === 'onsale');
+  if (!onsale.length) return shows;
+  const base = new Date();
+  for (let d = 0; d < 7; d++) {
+    const date = isoDate(addDays(base, d));
+    halls.forEach((hall, hi) => {
+      let t = 10 * 60 + (hi % 2) * 20;
+      let idx = 0;
+      while (idx < 7) {
+        t = Math.ceil(t / 5) * 5;
+        const movie = onsale[(d * 3 + hi * 2 + idx) % onsale.length];
+        if (t + movie.duration > 23 * 60 + 20) break;
+        shows.push({
+          id: 'S' + date.replace(/-/g, '') + hall.id + idx,
+          movieId: movie.id, hallId: hall.id, date, time: min2hm(t),
+          price: basePrice(hall, t)
+        });
+        t += movie.duration + 15 + 15;
+        idx++;
+      }
+    });
+  }
+  return shows;
+}
+
+/* ---------------- 状态 ---------------- */
+let state = null;
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 忽略配额错误 */ }
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || !Array.isArray(d.movies) || !Array.isArray(d.halls) || !Array.isArray(d.shows)) return null;
+    if (!d.buy) d.buy = { movieId: null, showId: null, seats: [], date: todayISO() };
+    if (!Array.isArray(d.orders)) d.orders = [];
+    return d;
+  } catch (e) { return null; }
+}
+
+/* ---------------- 查询辅助 ---------------- */
+const movieById = id => state.movies.find(m => m.id === id);
+const hallById = id => state.halls.find(h => h.id === id);
+const showById = id => state.shows.find(s => s.id === id);
+const seatLabel = (r, c) => String.fromCharCode(65 + r) + c;
+function showEnd(show) {
+  const m = movieById(show.movieId);
+  return hm2min(show.time) + (m ? m.duration : 120);
+}
+function isPast(show) {
+  const now = new Date();
+  if (show.date < todayISO()) return true;
+  if (show.date > todayISO()) return false;
+  return hm2min(show.time) <= now.getHours() * 60 + now.getMinutes();
+}
+function isSelling(show) {
+  const m = movieById(show.movieId);
+  if (!m || m.status !== 'onsale') return false;
+  return !isPast(show);
+}
+/** 某场次全部售出座位（模拟上座 + 真实订单） */
+function showSold(showId) {
+  const set = new Set();
+  const show = showById(showId);
+  if (!show) return set;
+  const hall = hallById(show.hallId);
+  if (!hall) return set;
+  const rnd = mulberry32(hashStr(showId));
+  const total = hall.rows * hall.cols;
+  const seed = rnd();
+  let rate = 0.10 + seed * 0.55;
+  if (isPast(show)) rate = 0.72 + seed * 0.22;
+  const pool = [];
+  for (let r = 0; r < hall.rows; r++) {
+    for (let c = 1; c <= hall.cols; c++) {
+      // 中间位置更容易卖出：权重更高；权重与随机数只算一次，保证每次渲染结果一致
+      const mid = Math.abs(c - (hall.cols + 1) / 2) / (hall.cols / 2);
+      const w = 1.25 - mid * 0.6;
+      pool.push({ id: seatLabel(r, c), k: rnd() * w });
+    }
+  }
+  pool.sort((a, b) => b.k - a.k);
+  const target = Math.min(total - 1, Math.round(total * rate));
+  for (let i = 0; i < target; i++) set.add(pool[i].id);
+  state.orders.forEach(o => {
+    if (o.showId === showId && o.status === 'paid') o.seats.forEach(s => set.add(s));
+  });
+  return set;
+}
+function hallCapacity(hallId) {
+  const h = hallById(hallId);
+  return h ? h.rows * h.cols : 0;
+}
+
+/* ---------------- 静态演示订单 ---------------- */
+function seedDemoOrders() {
+  const today = todayISO();
+  const pool = state.shows.filter(s => s.date === today && isSelling(s)).slice(0, 6);
+  if (!pool.length) return;
+  const picks = [pool[0], pool[Math.min(2, pool.length - 1)], pool[pool.length - 1]];
+  const demoNames = ['138****6621', '159****3087', '186****7714'];
+  picks.forEach((show, i) => {
+    if (!show) return;
+    const sold = showSold(show.id);
+    const hall = hallById(show.hallId);
+    const free = [];
+    for (let r = 0; r < hall.rows; r++) {
+      for (let c = 1; c <= hall.cols; c++) {
+        const id = seatLabel(r, c);
+        if (!sold.has(id)) free.push(id);
+      }
+    }
+    const take = Math.min(free.length, 2 + (i % 2));
+    const seats = free.slice(0, take);
+    if (!seats.length) return;
+    state.orders.push({
+      id: 'DD' + (1770000 + i * 137).toString(),
+      code: String(300000 + Math.floor(Math.random() * 699999)),
+      showId: show.id,
+      seats,
+      phone: demoNames[i],
+      amount: seats.length * show.price,
+      status: 'paid',
+      createdAt: Date.now() - (i + 1) * 3600 * 1000
+    });
+  });
+}
+
+/* =========================================================
+   渲染：框架
+   ========================================================= */
+const TABS = [
+  { k: 'buy', t: '🎟 在线购票' },
+  { k: 'orders', t: '📋 订单管理' },
+  { k: 'movies', t: '🎞 影片管理' },
+  { k: 'shows', t: '🗓 排片管理' },
+  { k: 'halls', t: '🏛 影厅管理' },
+  { k: 'stats', t: '📊 数据统计' }
+];
+
+function render(keepScroll) {
+  const y = window.scrollY;
+  const view = $('#view');
+  const nav = $('#nav');
+  nav.innerHTML = TABS.map(t =>
+    '<button class="' + (state.tab === t.k ? 'on' : '') + '" data-tab="' + t.k + '">' + t.t + '</button>'
+  ).join('');
+  if (state.tab === 'buy') view.innerHTML = viewBuy();
+  else if (state.tab === 'orders') view.innerHTML = viewOrders();
+  else if (state.tab === 'movies') view.innerHTML = viewMovies();
+  else if (state.tab === 'shows') view.innerHTML = viewShows();
+  else if (state.tab === 'halls') view.innerHTML = viewHalls();
+  else view.innerHTML = viewStats();
+  window.scrollTo(0, keepScroll ? y : 0);
+}
+
+function pageHead(title, desc, right) {
+  return '<div class="page-head"><div><h1>' + title + '</h1><p>' + desc + '</p></div>' +
+    (right ? '<div class="row">' + right + '</div>' : '') + '</div>';
+}
+
+/* =========================================================
+   渲染：在线购票
+   ========================================================= */
+function viewBuy() {
+  const b = state.buy;
+  const movie = b.movieId ? movieById(b.movieId) : null;
+  if (movie) return buyDetail(movie);
+  return buyHome();
+}
+
+function buyHome() {
+  const onsale = state.movies.filter(m => m.status !== 'off');
+  const cards = onsale.map(m => {
+    const p = POSTERS[m.poster] || POSTERS.night;
+    const cls = m.status === 'coming' ? 'coming' : 'onsale';
+    return '<div class="movie-card" data-movie="' + m.id + '">' +
+      '<div class="poster" style="background:' + p.g + '">' +
+      '<div class="emoji">' + p.e + '</div>' +
+      '<div class="rating">' + m.rating.toFixed(1) + '</div>' +
+      '<div class="status ' + cls + '">' + STATUS_TXT[m.status] + '</div>' +
+      '<div class="ptitle">' + esc(m.name) + '</div>' +
+      '</div>' +
+      '<div class="movie-info">' +
+      '<div class="nm">' + esc(m.name) + '</div>' +
+      '<div class="meta">' + esc(m.genre) + ' · ' + m.duration + '分钟</div>' +
+      '</div></div>';
+  }).join('');
+  const totalShows = state.shows.filter(isSelling).length;
+  return pageHead('在线购票', '选好影片和场次，一键锁定心仪座位') +
+    '<div class="hero"><h2>今天，看一场好电影</h2>' +
+    '<p>本影城共 ' + state.halls.length + ' 个影厅，未来 7 天共排映 <b style="color:#f5c451">' + totalShows + '</b> 场。所有场次实时座位同步，支持在线选座与电子取票码。</p>' +
+    '<div class="tags"><span>💺 在线选座</span><span>🎫 电子取票码</span><span>↩️ 开场前可退</span><span>🕐 未来7天可售</span></div>' +
+    '</div>' +
+    '<div class="row spread" style="margin-bottom:14px"><h3 style="font-size:16px">正在热映</h3>' +
+    '<span style="font-size:12.5px;color:var(--muted)">共 ' + onsale.length + ' 部影片</span></div>' +
+    (onsale.length ? '<div class="movie-grid">' + cards + '</div>' : '<div class="card empty"><span class="big">🎬</span>暂无在售影片</div>');
+}
+
+function buyDetail(movie) {
+  const p = POSTERS[movie.poster] || POSTERS.night;
+  const b = state.buy;
+  const dates = [...new Set(state.shows.filter(s => s.movieId === movie.id).map(s => s.date))].sort();
+  if (!dates.length) {
+    return '<button class="back" data-act="back-home">← 返回影片列表</button>' +
+      '<div class="card empty"><span class="big">📅</span>该影片暂未排片，请到「排片管理」中添加场次</div>';
+  }
+  if (!dates.includes(b.date)) b.date = dates[0];
+
+  const dateChips = dates.map(d => {
+    const dd = new Date(d + 'T00:00:00');
+    const label = d === todayISO() ? '今天' : (d === isoDate(addDays(new Date(), 1)) ? '明天' : weekOf(d));
+    return '<button class="date-chip ' + (d === b.date ? 'on' : '') + '" data-date="' + d + '">' +
+      '<div class="d">' + fmtDateCn(d) + '</div><div class="w">' + label + '</div></button>';
+  }).join('');
+
+  const dayShows = state.shows.filter(s => s.movieId === movie.id && s.date === b.date);
+  const byHall = {};
+  dayShows.forEach(s => { (byHall[s.hallId] = byHall[s.hallId] || []).push(s); });
+  const hallBlocks = Object.keys(byHall).map(hid => {
+    const hall = hallById(hid);
+    if (!hall) return '';
+    const list = byHall[hid].sort((a, c) => a.time.localeCompare(c.time)).map(s => {
+      const sellable = isSelling(s);
+      const sold = showSold(s.id).size;
+      const cap = hall.rows * hall.cols;
+      const left = cap - sold;
+      return '<button class="show-btn ' + (b.showId === s.id ? 'on' : '') + '" data-show="' + s.id + '" ' +
+        (sellable && left > 0 ? '' : 'disabled') + '>' +
+        '<div class="t">' + s.time + '</div>' +
+        '<div class="p">' + money(s.price) + ' · ' + (sellable ? (left > 0 ? '余' + left + '座' : '已售罄') : '已开场') + '</div>' +
+        '<div class="tag">' + hall.type + ' · ' + min2hm(showEnd(s)) + '散场</div>' +
+        '</button>';
+    }).join('');
+    return '<div class="hall-block"><div class="hall-name"><b>' + esc(hall.name) + '</b>' +
+      '<span class="badge">' + hall.type + '</span><span>' + hall.rows + '排 × ' + hall.cols + '座</span></div>' +
+      '<div class="show-list">' + list + '</div></div>';
+  }).join('');
+
+  const curShow = b.showId ? showById(b.showId) : null;
+  let seatArea = '';
+  let summary = '';
+  if (curShow && curShow.movieId === movie.id) {
+    seatArea = seatMapHTML(curShow);
+    summary = summaryHTML(movie, curShow);
+  } else {
+    summary = '<div class="card summary"><h3>🧾 订单信息</h3>' +
+      '<div class="tip" style="margin-top:0">请先在左侧选择场次，然后挑选座位。</div></div>';
+  }
+
+  return '<button class="back" data-act="back-home">← 返回影片列表</button>' +
+    '<div class="buy-layout"><div class="buy-main">' +
+    '<div class="card pad" style="margin-bottom:16px">' +
+    '<div class="detail-top">' +
+    '<div class="detail-poster" style="background:' + p.g + '">' + p.e + '</div>' +
+    '<div class="detail-info"><h2>' + esc(movie.name) + '</h2>' +
+    '<div class="kv"><span>⭐ 评分 <b>' + movie.rating.toFixed(1) + '</b></span>' +
+    '<span>🎭 ' + esc(movie.genre) + '</span><span>⏱ ' + movie.duration + ' 分钟</span></div>' +
+    '<div class="kv"><span>导演 <b>' + esc(movie.director || '—') + '</b></span>' +
+    '<span>主演 <b>' + esc(movie.actors || '—') + '</b></span></div>' +
+    '<div class="desc">' + esc(movie.desc || '暂无剧情简介。') + '</div></div></div></div>' +
+    '<div class="card pad" style="margin-bottom:16px">' +
+    '<div class="row spread" style="margin-bottom:12px"><h3 style="font-size:14.5px">选择场次</h3>' +
+    '<span style="font-size:12px;color:var(--muted)">' + fmtDateCn(b.date) + ' ' + weekOf(b.date) + '</span></div>' +
+    '<div class="date-strip">' + dateChips + '</div>' +
+    (hallBlocks || '<div class="empty" style="padding:26px">当天暂无场次</div>') +
+    '</div>' +
+    seatArea +
+    '</div>' + summary + '</div>';
+}
+
+function seatMapHTML(show) {
+  const hall = hallById(show.hallId);
+  const sold = showSold(show.id);
+  const picked = state.buy.seats;
+  let rows = '';
+  for (let r = 0; r < hall.rows; r++) {
+    let cells = '';
+    const mid = Math.ceil(hall.cols / 2);
+    for (let c = 1; c <= hall.cols; c++) {
+      const id = seatLabel(r, c);
+      let cls = 'seat';
+      if (sold.has(id)) cls += ' sold';
+      else if (picked.includes(id)) cls += ' selected';
+      const dis = sold.has(id) ? ' disabled' : '';
+      cells += '<button class="' + cls + '" data-seat="' + id + '"' + dis +
+        ' title="' + String.fromCharCode(65 + r) + '排' + c + '号">' + c + '</button>';
+      if (c === mid && hall.cols > 8) cells += '<span class="aisle"></span>';
+    }
+    rows += '<div class="seat-row"><span class="row-label">' + String.fromCharCode(65 + r) + '</span>' +
+      cells + '<span class="row-label">' + String.fromCharCode(65 + r) + '</span></div>';
+  }
+  return '<div class="card pad" style="margin-bottom:16px"><div class="row spread" style="margin-bottom:6px">' +
+    '<h3 style="font-size:14.5px">选择座位</h3>' +
+    '<span style="font-size:12px;color:var(--muted)">' + esc(hall.name) + ' · ' + hall.type + ' · 单笔最多 6 座</span></div>' +
+    '<div class="seat-wrap"><div class="screen">SCREEN 银幕</div>' +
+    '<div class="seat-map">' + rows + '</div>' +
+    '<div class="legend"><span><i class="a"></i>可选</span><span><i class="b"></i>已选</span><span><i class="c"></i>已售</span></div>' +
+    '</div></div>';
+}
+
+function summaryHTML(movie, show) {
+  const hall = hallById(show.hallId);
+  const b = state.buy;
+  const seats = b.seats;
+  const total = seats.length * show.price;
+  const seatTxt = seats.length
+    ? seats.slice().sort().map(s => s.replace(/^([A-Z])(\d+)$/, (m, r, c) => r + '排' + c + '号')).join('、')
+    : '未选择';
+  return '<div class="card summary"><h3>🧾 订单信息</h3>' +
+    '<div class="sum-line"><span>影片</span><b>' + esc(movie.name) + '</b></div>' +
+    '<div class="sum-line"><span>场次</span><b>' + fmtDateCn(show.date) + ' ' + show.time + '</b></div>' +
+    '<div class="sum-line"><span>影厅</span><b>' + esc(hall ? hall.name : '—') + '（' + (hall ? hall.type : '') + '）</b></div>' +
+    '<div class="sum-line"><span>座位</span><span class="seats-txt">' + seatTxt + '</span></div>' +
+    '<div class="sum-line"><span>单价</span><b>' + money(show.price) + ' / 张</b></div>' +
+    '<div class="divider"></div>' +
+    '<div class="total-row"><span class="lb">应付金额</span>' +
+    '<span class="val"><small>¥</small>' + total + '</span></div>' +
+    '<div class="field" style="margin-bottom:12px"><label>取票手机号</label>' +
+    '<input id="phoneInput" maxlength="11" placeholder="请输入 11 位手机号" value="' + esc(b.phone || '') + '"></div>' +
+    '<button class="btn primary" style="width:100%;padding:12px" data-act="checkout" ' + (seats.length ? '' : 'disabled') + '>' +
+    (seats.length ? '确认购票 · ' + money(total) : '请先选择座位') + '</button>' +
+    '<div class="tip">开场前可在「订单管理」中退票，开场后概不退换。取票码将在支付成功后生成。</div>' +
+    '</div>';
+}
+
+/* =========================================================
+   渲染：订单管理
+   ========================================================= */
+let orderQuery = '';
+function viewOrders() {
+  const kw = orderQuery.trim().toLowerCase();
+  let list = state.orders.slice().sort((a, b) => b.createdAt - a.createdAt);
+  if (kw) {
+    list = list.filter(o => {
+      const m = movieById((showById(o.showId) || {}).movieId);
+      return o.id.toLowerCase().includes(kw) || o.code.includes(kw) ||
+        (o.phone || '').includes(kw) || (m && m.name.toLowerCase().includes(kw));
+    });
+  }
+  const paidCount = state.orders.filter(o => o.status === 'paid').length;
+  const rows = list.map(o => {
+    const show = showById(o.showId);
+    const movie = show ? movieById(show.movieId) : null;
+    const hall = show ? hallById(show.hallId) : null;
+    const canRefund = o.status === 'paid' && show && !isPast(show);
+    return '<tr>' +
+      '<td class="mono">' + o.id + '</td>' +
+      '<td>' + (movie ? esc(movie.name) : '<span style="color:#6b7789">影片已删除</span>') +
+      '<div style="font-size:11.5px;color:var(--muted)">' + (show ? show.date + ' ' + show.time + ' · ' + (hall ? hall.name : '') : '—') + '</div></td>' +
+      '<td class="mono" style="color:var(--gold)">' + o.seats.join(' ') + '</td>' +
+      '<td class="num">' + money(o.amount) + '</td>' +
+      '<td>' + esc(o.phone) + '</td>' +
+      '<td><span class="pill ' + o.status + '">' + (o.status === 'paid' ? '已支付' : '已退票') + '</span></td>' +
+      '<td style="white-space:nowrap">' +
+      '<button class="btn sm ghost" data-act="view-ticket" data-order="' + o.id + '">凭证</button> ' +
+      (canRefund ? '<button class="btn sm danger" data-act="refund" data-order="' + o.id + '">退票</button>' : '') +
+      '</td></tr>';
+  }).join('');
+
+  return pageHead('订单管理', '共 ' + state.orders.length + ' 笔订单，其中已支付 ' + paidCount + ' 笔',
+    '<button class="btn" data-act="export">导出数据</button>') +
+    '<div class="card pad" style="margin-bottom:16px"><div class="row">' +
+    '<div class="field" style="flex:1;min-width:240px"><label>搜索</label>' +
+    '<input id="orderSearch" placeholder="订单号 / 取票码 / 手机号 / 影片名" value="' + esc(orderQuery) + '"></div>' +
+    '<button class="btn" data-act="clear-search" style="margin-top:20px">清空</button>' +
+    '</div></div>' +
+    (list.length
+      ? '<div class="tbl-wrap"><table><thead><tr><th>订单号</th><th>影片 / 场次</th><th>座位</th><th>金额</th><th>手机号</th><th>状态</th><th>操作</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+      : '<div class="card empty"><span class="big">📋</span>还没有订单，去「在线购票」下第一单吧</div>');
+}
+
+/* =========================================================
+   渲染：影片管理
+   ========================================================= */
+function viewMovies() {
+  const rows = state.movies.map(m => {
+    const p = POSTERS[m.poster] || POSTERS.night;
+    const showCount = state.shows.filter(s => s.movieId === m.id).length;
+    return '<tr>' +
+      '<td><div style="display:flex;gap:11px;align-items:center">' +
+      '<div style="width:38px;height:54px;border-radius:7px;background:' + p.g + ';display:grid;place-items:center;font-size:16px;flex-shrink:0">' + p.e + '</div>' +
+      '<div><div style="font-weight:600">' + esc(m.name) + '</div>' +
+      '<div style="font-size:11.5px;color:var(--muted)">' + esc(m.genre) + '</div></div></div></td>' +
+      '<td class="num">' + m.duration + ' 分钟</td>' +
+      '<td>' + esc(m.director || '—') + '</td>' +
+      '<td class="num" style="color:var(--gold)">' + m.rating.toFixed(1) + '</td>' +
+      '<td class="num">' + showCount + ' 场</td>' +
+      '<td><span class="pill ' + m.status + '">' + STATUS_TXT[m.status] + '</span></td>' +
+      '<td style="white-space:nowrap">' +
+      '<button class="btn sm ghost" data-act="edit-movie" data-id="' + m.id + '">编辑</button> ' +
+      '<button class="btn sm ghost" data-act="del-movie" data-id="' + m.id + '">删除</button>' +
+      '</td></tr>';
+  }).join('');
+  return pageHead('影片管理', '维护影片资料、状态与上映信息',
+    '<button class="btn primary" data-act="add-movie">+ 新增影片</button>') +
+    '<div class="tbl-wrap"><table><thead><tr><th>影片</th><th>时长</th><th>导演</th><th>评分</th><th>排片</th><th>状态</th><th>操作</th></tr></thead><tbody>' +
+    rows + '</tbody></table></div>';
+}
+
+/* =========================================================
+   渲染：排片管理
+   ========================================================= */
+let showFilterDate = todayISO();
+function viewShows() {
+  const dates = [...new Set(state.shows.map(s => s.date))].sort();
+  if (!dates.includes(showFilterDate)) showFilterDate = dates[0] || todayISO();
+  const chips = dates.map(d =>
+    '<button class="date-chip ' + (d === showFilterDate ? 'on' : '') + '" data-filter-date="' + d + '">' +
+    '<div class="d">' + fmtDateCn(d) + '</div><div class="w">' + weekOf(d) + '</div></button>').join('');
+
+  const dayShows = state.shows.filter(s => s.date === showFilterDate)
+    .sort((a, b) => a.time.localeCompare(b.time) || a.hallId.localeCompare(b.hallId));
+  const rows = dayShows.map(s => {
+    const m = movieById(s.movieId);
+    const h = hallById(s.hallId);
+    const cap = h ? h.rows * h.cols : 0;
+    const sold = showSold(s.id).size;
+    const rate = cap ? Math.round(sold / cap * 100) : 0;
+    return '<tr>' +
+      '<td class="mono" style="color:var(--gold)">' + s.time + '</td>' +
+      '<td>' + (m ? esc(m.name) : '—') + '</td>' +
+      '<td>' + (h ? esc(h.name) + ' <span style="font-size:11px;color:var(--muted)">' + h.type + '</span>' : '—') + '</td>' +
+      '<td class="mono">' + (m ? min2hm(showEnd(s)) : '—') + '</td>' +
+      '<td class="num">' + money(s.price) + '</td>' +
+      '<td class="num">' + sold + '/' + cap + ' <span style="color:var(--muted);font-size:11.5px">' + rate + '%</span></td>' +
+      '<td><span class="pill ' + (isPast(s) ? 'off' : 'onsale') + '">' + (isPast(s) ? '已结束' : '售票中') + '</span></td>' +
+      '<td><button class="btn sm danger" data-act="del-show" data-id="' + s.id + '">删除</button></td>' +
+      '</tr>';
+  }).join('');
+
+  return pageHead('排片管理', '按影厅与日期编排场次，系统自动校验时间冲突',
+    '<button class="btn primary" data-act="add-show">+ 新增排片</button>') +
+    '<div class="date-strip" style="margin-bottom:16px">' + chips + '</div>' +
+    (dayShows.length
+      ? '<div class="tbl-wrap"><table><thead><tr><th>开场</th><th>影片</th><th>影厅</th><th>散场</th><th>票价</th><th>已售/容量</th><th>状态</th><th>操作</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+      : '<div class="card empty"><span class="big">🗓</span>这天还没有排片</div>');
+}
+
+/* =========================================================
+   渲染：影厅管理
+   ========================================================= */
+function viewHalls() {
+  const cards = state.halls.map(h => {
+    const cap = h.rows * h.cols;
+    const todayN = state.shows.filter(s => s.hallId === h.id && s.date === todayISO()).length;
+    let mini = '';
+    const maxR = Math.min(h.rows, 5), maxC = Math.min(h.cols, 12);
+    for (let r = 0; r < maxR; r++) {
+      mini += '<div style="display:flex;gap:3px;justify-content:center">';
+      for (let c = 0; c < maxC; c++) mini += '<i style="width:8px;height:7px;border-radius:2px;background:#2a3547;display:block"></i>';
+      mini += '</div>';
+    }
+    return '<div class="card pad">' +
+      '<div class="row spread" style="margin-bottom:10px">' +
+      '<div><div style="font-weight:700;font-size:15px">' + esc(h.name) + '</div>' +
+      '<div style="font-size:11.5px;color:var(--muted);margin-top:1px">' + h.type + ' · ' + h.rows + ' 排 × ' + h.cols + ' 座 = <b style="color:var(--gold)">' + cap + '</b> 座</div></div>' +
+      '<span class="badge">今日 ' + todayN + ' 场</span></div>' +
+      '<div style="padding:10px 0;display:flex;flex-direction:column;gap:3px">' + mini + '</div>' +
+      '<div class="row" style="margin-top:10px;gap:8px">' +
+      '<button class="btn sm" data-act="edit-hall" data-id="' + h.id + '">编辑布局</button>' +
+      '<button class="btn sm danger" data-act="del-hall" data-id="' + h.id + '">删除</button></div>' +
+      '</div>';
+  }).join('');
+  const totalCap = state.halls.reduce((s, h) => s + h.rows * h.cols, 0);
+  return pageHead('影厅管理', '共 ' + state.halls.length + ' 个影厅，总座位数 ' + totalCap,
+    '<button class="btn primary" data-act="add-hall">+ 新增影厅</button>') +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px">' + cards + '</div>' +
+    '<div class="card pad" style="margin-top:18px"><div class="tip" style="margin:0">💡 修改影厅行列数后，新座位立即生效；已有订单中的座位号不会受影响（可能显示为已不存在的座位）。建议在无订单时调整布局。</div></div>';
+}
+
+/* =========================================================
+   渲染：数据统计
+   ========================================================= */
+function viewStats() {
+  const paid = state.orders.filter(o => o.status === 'paid');
+  const revenue = paid.reduce((s, o) => s + o.amount, 0);
+  const tickets = paid.reduce((s, o) => s + o.seats.length, 0);
+  const refunded = state.orders.filter(o => o.status === 'refunded').length;
+  const todayPaid = paid.filter(o => {
+    const sh = showById(o.showId);
+    return sh && sh.date === todayISO();
+  });
+  const todayRevenue = todayPaid.reduce((s, o) => s + o.amount, 0);
+
+  // 上座率（全部场次）
+  let capSum = 0, soldSum = 0;
+  state.shows.forEach(s => {
+    const h = hallById(s.hallId);
+    if (!h) return;
+    capSum += h.rows * h.cols;
+    soldSum += showSold(s.id).size;
+  });
+  const occ = capSum ? (soldSum / capSum * 100).toFixed(1) : '0.0';
+
+  // 影片票房排行
+  const byMovie = {};
+  paid.forEach(o => {
+    const sh = showById(o.showId);
+    if (!sh) return;
+    const k = sh.movieId;
+    byMovie[k] = byMovie[k] || { amount: 0, count: 0 };
+    byMovie[k].amount += o.amount;
+    byMovie[k].count += o.seats.length;
+  });
+  const top = Object.keys(byMovie).map(k => ({
+    name: (movieById(k) || { name: '已删除影片' }).name,
+    ...byMovie[k]
+  })).sort((a, b) => b.amount - a.amount).slice(0, 6);
+  const maxAmt = top.length ? top[0].amount : 1;
+  const bars = top.length ? top.map(t =>
+    '<div class="bar-item"><div class="bl"><span>' + esc(t.name) + ' <span style="color:#6f7d92;font-size:11.5px">' + t.count + ' 张</span></span>' +
+    '<span>' + money(t.amount) + '</span></div>' +
+    '<div class="bar-bg"><div class="bar-fill" style="width:' + Math.max(4, t.amount / maxAmt * 100) + '%"></div></div></div>'
+  ).join('') : '<div class="empty" style="padding:30px">暂无销售数据</div>';
+
+  // 影厅使用情况
+  const hallRows = state.halls.map(h => {
+    const cap = h.rows * h.cols;
+    let sold = 0, cnt = 0;
+    state.shows.filter(s => s.hallId === h.id).forEach(s => { sold += showSold(s.id).size; cnt++; });
+    const total = cap * (cnt || 1);
+    const rate = total ? (sold / total * 100).toFixed(1) : '0.0';
+    return '<div class="hall-stat"><span class="n">' + esc(h.name) + ' <span style="color:#6f7d92;font-size:11.5px">' + cnt + ' 场</span></span>' +
+      '<span class="v">' + rate + '%</span></div>';
+  }).join('');
+
+  return pageHead('数据统计', '票房、上座率与影片表现一览', '<button class="btn" data-act="export">导出数据</button>') +
+    '<div class="kpi-grid">' +
+    '<div class="kpi" style="--accent:var(--gold)"><div class="lb">总票房</div><div class="val">' + money(revenue) + '</div><div class="sub">已支付 ' + paid.length + ' 笔订单</div></div>' +
+    '<div class="kpi" style="--accent:var(--red)"><div class="lb">售出票数</div><div class="val">' + tickets + '</div><div class="sub">退票 ' + refunded + ' 笔</div></div>' +
+    '<div class="kpi" style="--accent:var(--blue)"><div class="lb">整体上座率</div><div class="val">' + occ + '%</div><div class="sub">' + soldSum + ' / ' + capSum + ' 座</div></div>' +
+    '<div class="kpi" style="--accent:var(--green)"><div class="lb">今日票房</div><div class="val">' + money(todayRevenue) + '</div><div class="sub">今日 ' + todayPaid.length + ' 笔订单</div></div>' +
+    '</div>' +
+    '<div class="grid-2">' +
+    '<div class="card pad"><h3 style="font-size:14.5px;margin-bottom:16px">🏆 影片票房排行</h3><div class="bars">' + bars + '</div></div>' +
+    '<div class="card pad"><h3 style="font-size:14.5px;margin-bottom:10px">🏛 影厅上座率</h3>' + hallRows +
+    '<div class="divider"></div><div class="tip" style="margin:0">上座率 = 已售座位 / 总座位，含系统模拟的线上销售。</div></div>' +
+    '</div>';
+}
+
+/* =========================================================
+   交互：事件委托
+   ========================================================= */
+document.addEventListener('click', e => {
+  const tabBtn = e.target.closest('[data-tab]');
+  if (tabBtn) { state.tab = tabBtn.dataset.tab; save(); render(); return; }
+
+  const el = e.target.closest('[data-act],[data-movie],[data-show],[data-seat],[data-date],[data-filter-date]');
+  if (!el) return;
+
+  /* ---- 购票 ---- */
+  if (el.dataset.movie) {
+    const m = movieById(el.dataset.movie);
+    if (!m) return;
+    if (m.status === 'coming') { toast('该影片尚未上映，敬请期待', 'err'); return; }
+    state.buy.movieId = m.id; state.buy.showId = null; state.buy.seats = [];
+    const ds = [...new Set(state.shows.filter(s => s.movieId === m.id).map(s => s.date))].sort();
+    if (ds.length && !ds.includes(state.buy.date)) state.buy.date = ds[0];
+    save(); render(); return;
+  }
+  if (el.dataset.date) {
+    state.buy.date = el.dataset.date;
+    state.buy.showId = null; state.buy.seats = [];
+    save(); render(); return;
+  }
+  if (el.dataset.filterDate) { showFilterDate = el.dataset.filterDate; render(); return; }
+  if (el.dataset.show) {
+    const s = showById(el.dataset.show);
+    if (!s) return;
+    if (!isSelling(s)) { toast('该场次已开场，无法购票', 'err'); return; }
+    state.buy.showId = s.id; state.buy.seats = [];
+    save(); render(true); return;
+  }
+  if (el.dataset.seat) {
+    const id = el.dataset.seat;
+    const arr = state.buy.seats;
+    const i = arr.indexOf(id);
+    if (i >= 0) arr.splice(i, 1);
+    else {
+      if (arr.length >= 6) { toast('单笔最多购买 6 张票', 'err'); return; }
+      arr.push(id);
+    }
+    save(); render(true); return;
+  }
+
+  const act = el.dataset.act;
+  if (act === 'back-home') {
+    state.buy.movieId = null; state.buy.showId = null; state.buy.seats = [];
+    save(); render(); return;
+  }
+  if (act === 'checkout') return checkout();
+  if (act === 'clear-search') { orderQuery = ''; render(); return; }
+  if (act === 'export') return exportData();
+  if (act === 'view-ticket') {
+    const o = state.orders.find(x => x.id === el.dataset.order);
+    if (o) openTicket(o, true);
+    return;
+  }
+  if (act === 'refund') return refundOrder(el.dataset.order);
+  if (act === 'add-movie') return openMovieForm(null);
+  if (act === 'edit-movie') return openMovieForm(el.dataset.id);
+  if (act === 'del-movie') return deleteMovie(el.dataset.id);
+  if (act === 'add-show') return openShowForm();
+  if (act === 'del-show') return deleteShow(el.dataset.id);
+  if (act === 'add-hall') return openHallForm(null);
+  if (act === 'edit-hall') return openHallForm(el.dataset.id);
+  if (act === 'del-hall') return deleteHall(el.dataset.id);
+});
+
+document.addEventListener('input', e => {
+  if (e.target.id === 'phoneInput') state.buy.phone = e.target.value.trim();
+  if (e.target.id === 'orderSearch') {
+    orderQuery = e.target.value;
+    const cur = e.target.selectionStart;
+    render(true);
+    const box = $('#orderSearch');
+    if (box) { box.focus(); try { box.setSelectionRange(cur, cur); } catch (err) { } }
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
+
+/* =========================================================
+   业务：下单 / 退票
+   ========================================================= */
+function checkout() {
+  const b = state.buy;
+  const show = showById(b.showId);
+  if (!show) { toast('请先选择场次', 'err'); return; }
+  if (!b.seats.length) { toast('请先选择座位', 'err'); return; }
+  if (!isSelling(show)) { toast('该场次已开场，无法购票', 'err'); return; }
+  const phone = (b.phone || '').trim();
+  if (!/^1[3-9]\d{9}$/.test(phone)) { toast('请输入正确的 11 位手机号', 'err'); $('#phoneInput') && $('#phoneInput').focus(); return; }
+  const sold = showSold(show.id);
+  const conflict = b.seats.filter(s => sold.has(s));
+  if (conflict.length) {
+    toast('座位 ' + conflict.join('、') + ' 刚被他人选走，请重新选座', 'err');
+    b.seats = b.seats.filter(s => !sold.has(s));
+    save(); render(); return;
+  }
+  const movie = movieById(show.movieId);
+  const order = {
+    id: 'DD' + Date.now().toString().slice(-9),
+    code: String(Math.floor(100000 + Math.random() * 900000)),
+    showId: show.id,
+    seats: b.seats.slice().sort(),
+    phone,
+    amount: b.seats.length * show.price,
+    status: 'paid',
+    createdAt: Date.now()
+  };
+  state.orders.unshift(order);
+  b.seats = [];
+  save();
+  render();
+  openTicket(order, false);
+  toast('购票成功，请凭取票码到自助机取票', 'ok');
+}
+
+function refundOrder(orderId) {
+  const o = state.orders.find(x => x.id === orderId);
+  if (!o || o.status !== 'paid') return;
+  const show = showById(o.showId);
+  if (show && isPast(show)) { toast('场次已开场，无法退票', 'err'); return; }
+  openConfirm('确认退票？', '订单 ' + o.id + '（' + o.seats.length + ' 张，' + money(o.amount) + '）将全额退回，座位立即释放。', () => {
+    o.status = 'refunded';
+    o.refundedAt = Date.now();
+    save(); render(); toast('退票成功', 'ok');
+  });
+}
+
+/* =========================================================
+   业务：影片增删改
+   ========================================================= */
+function openMovieForm(id) {
+  const m = id ? movieById(id) : null;
+  const d = m || { name: '', genre: '', duration: 120, director: '', actors: '', poster: 'night', rating: 8.0, status: 'onsale', desc: '' };
+  const posterOpts = Object.keys(POSTERS).map(k =>
+    '<option value="' + k + '" ' + (d.poster === k ? 'selected' : '') + '>' + POSTERS[k].e + ' ' + k + '</option>').join('');
+  const body =
+    '<div class="field" style="margin-bottom:14px"><label>影片名称 *</label><input id="f-name" value="' + esc(d.name) + '" placeholder="例如：星海边境"></div>' +
+    '<div class="row" style="margin-bottom:14px">' +
+    '<div class="field" style="flex:1"><label>类型</label><input id="f-genre" value="' + esc(d.genre) + '" placeholder="科幻 / 冒险"></div>' +
+    '<div class="field" style="width:130px"><label>时长（分钟）</label><input id="f-duration" type="number" min="30" max="300" value="' + d.duration + '"></div>' +
+    '</div>' +
+    '<div class="row" style="margin-bottom:14px">' +
+    '<div class="field" style="flex:1"><label>导演</label><input id="f-director" value="' + esc(d.director) + '"></div>' +
+    '<div class="field" style="flex:1"><label>主演</label><input id="f-actors" value="' + esc(d.actors) + '"></div>' +
+    '</div>' +
+    '<div class="row" style="margin-bottom:14px">' +
+    '<div class="field" style="width:150px"><label>海报主题</label><select id="f-poster">' + posterOpts + '</select></div>' +
+    '<div class="field" style="width:110px"><label>评分</label><input id="f-rating" type="number" step="0.1" min="0" max="10" value="' + d.rating + '"></div>' +
+    '<div class="field" style="width:140px"><label>状态</label><select id="f-status">' +
+    '<option value="onsale" ' + (d.status === 'onsale' ? 'selected' : '') + '>热映中</option>' +
+    '<option value="coming" ' + (d.status === 'coming' ? 'selected' : '') + '>即将上映</option>' +
+    '<option value="off" ' + (d.status === 'off' ? 'selected' : '') + '>已下架</option></select></div>' +
+    '</div>' +
+    '<div class="field"><label>剧情简介</label><textarea id="f-desc">' + esc(d.desc) + '</textarea></div>';
+
+  openModal(id ? '编辑影片' : '新增影片', body, [
+    { t: '取消', cls: 'ghost', fn: closeModal },
+    {
+      t: '保存', cls: 'primary', fn: () => {
+        const name = $('#f-name').value.trim();
+        if (!name) { toast('请填写影片名称', 'err'); return; }
+        const dur = Math.max(30, Math.min(300, parseInt($('#f-duration').value, 10) || 120));
+        const data = {
+          name, genre: $('#f-genre').value.trim() || '剧情',
+          duration: dur,
+          director: $('#f-director').value.trim(),
+          actors: $('#f-actors').value.trim(),
+          poster: $('#f-poster').value,
+          rating: Math.max(0, Math.min(10, parseFloat($('#f-rating').value) || 8)),
+          status: $('#f-status').value,
+          desc: $('#f-desc').value.trim()
+        };
+        if (id) Object.assign(movieById(id), data);
+        else state.movies.push(Object.assign({ id: uid('M') }, data));
+        save(); closeModal(); render(); toast(id ? '影片已更新' : '影片已添加', 'ok');
+      }
+    }
+  ]);
+}
+
+function deleteMovie(id) {
+  const m = movieById(id);
+  if (!m) return;
+  const related = state.shows.filter(s => s.movieId === id);
+  const hasOrder = state.orders.some(o => o.status === 'paid' && related.some(s => s.id === o.showId));
+  if (hasOrder) { toast('该影片仍有已售出订单，请先退票或改为「已下架」', 'err'); return; }
+  openConfirm('删除影片？', '《' + m.name + '》及其 ' + related.length + ' 个排片场次将被删除，此操作不可恢复。', () => {
+    state.movies = state.movies.filter(x => x.id !== id);
+    state.shows = state.shows.filter(s => s.movieId !== id);
+    if (state.buy.movieId === id) { state.buy.movieId = null; state.buy.showId = null; state.buy.seats = []; }
+    save(); render(); toast('已删除影片', 'ok');
+  });
+}
+
+/* =========================================================
+   业务：排片
+   ========================================================= */
+function openShowForm() {
+  const movies = state.movies.filter(m => m.status !== 'off');
+  if (!movies.length) { toast('请先在「影片管理」中添加影片', 'err'); return; }
+  if (!state.halls.length) { toast('请先在「影厅管理」中添加影厅', 'err'); return; }
+  const mOpts = movies.map(m => '<option value="' + m.id + '">' + esc(m.name) + '（' + m.duration + '分钟）</option>').join('');
+  const hOpts = state.halls.map(h => '<option value="' + h.id + '">' + esc(h.name) + ' · ' + h.type + '（' + h.rows * h.cols + '座）</option>').join('');
+  const body =
+    '<div class="row" style="margin-bottom:14px">' +
+    '<div class="field" style="flex:1"><label>影片</label><select id="s-movie">' + mOpts + '</select></div>' +
+    '<div class="field" style="flex:1"><label>影厅</label><select id="s-hall">' + hOpts + '</select></div>' +
+    '</div>' +
+    '<div class="row" style="margin-bottom:14px">' +
+    '<div class="field" style="flex:1"><label>日期</label><input id="s-date" type="date" value="' + showFilterDate + '" min="' + todayISO() + '"></div>' +
+    '<div class="field" style="flex:1"><label>开场时间</label><input id="s-time" type="time" value="19:30" step="300"></div>' +
+    '<div class="field" style="width:120px"><label>票价（元）</label><input id="s-price" type="number" min="0" max="999" value="45"></div>' +
+    '</div>' +
+    '<div class="tip" style="margin:0">系统会自动检查同一影厅的时间冲突，并预留 15 分钟清场时间。</div>';
+  openModal('新增排片', body, [
+    { t: '取消', cls: 'ghost', fn: closeModal },
+    {
+      t: '创建场次', cls: 'primary', fn: () => {
+        const movieId = $('#s-movie').value;
+        const hallId = $('#s-hall').value;
+        const date = $('#s-date').value;
+        const time = $('#s-time').value;
+        const price = Math.max(0, parseInt($('#s-price').value, 10) || 45);
+        if (!date || !time) { toast('请选择日期与时间', 'err'); return; }
+        if (date < todayISO()) { toast('不能为过去的日期排片', 'err'); return; }
+        const m = movieById(movieId), hall = hallById(hallId);
+        if (!m || !hall) return;
+        const start = hm2min(time);
+        if (start + m.duration > 24 * 60) { toast('该时段内无法放完影片（结束时间超过 24:00）', 'err'); return; }
+        const conflict = state.shows.find(s => {
+          if (s.hallId !== hallId || s.date !== date) return false;
+          const s2 = hm2min(s.time), e2 = showEnd(s);
+          return start < e2 + 15 && (start + m.duration + 15) > s2;
+        });
+        if (conflict) {
+          const cm = movieById(conflict.movieId);
+          toast('时间冲突：' + hall.name + ' 在 ' + conflict.time + '–' + min2hm(showEnd(conflict)) + ' 已有《' + (cm ? cm.name : '影片') + '》', 'err');
+          return;
+        }
+        state.shows.push({
+          id: 'S' + date.replace(/-/g, '') + hallId + Date.now().toString().slice(-4),
+          movieId, hallId, date, time, price
+        });
+        showFilterDate = date;
+        save(); closeModal(); render(); toast('场次已创建', 'ok');
+      }
+    }
+  ]);
+}
+
+function deleteShow(id) {
+  const s = showById(id);
+  if (!s) return;
+  const soldCount = state.orders.filter(o => o.status === 'paid' && o.showId === id).length;
+  if (soldCount > 0) { toast('该场次已有 ' + soldCount + ' 笔已支付订单，请先退票', 'err'); return; }
+  openConfirm('删除场次？', '场次 ' + s.date + ' ' + s.time + ' 将被删除。', () => {
+    state.shows = state.shows.filter(x => x.id !== id);
+    if (state.buy.showId === id) { state.buy.showId = null; state.buy.seats = []; }
+    save(); render(); toast('已删除场次', 'ok');
+  });
+}
+
+/* =========================================================
+   业务：影厅
+   ========================================================= */
+function openHallForm(id) {
+  const h = id ? hallById(id) : null;
+  const d = h || { name: '', type: '标准', rows: 8, cols: 12, extra: 0 };
+  const body =
+    '<div class="row" style="margin-bottom:14px">' +
+    '<div class="field" style="flex:1"><label>影厅名称 *</label><input id="h-name" value="' + esc(d.name) + '" placeholder="例如：5号厅"></div>' +
+    '<div class="field" style="width:130px"><label>类型</label><select id="h-type">' +
+    ['标准', 'IMAX', '3D', '巨幕', '情侣', 'VIP'].map(t => '<option ' + (d.type === t ? 'selected' : '') + '>' + t + '</option>').join('') +
+    '</select></div></div>' +
+    '<div class="row" style="margin-bottom:14px">' +
+    '<div class="field" style="flex:1"><label>排数（2–20）</label><input id="h-rows" type="number" min="2" max="20" value="' + d.rows + '"></div>' +
+    '<div class="field" style="flex:1"><label>每排座位（4–24）</label><input id="h-cols" type="number" min="4" max="24" value="' + d.cols + '"></div>' +
+    '<div class="field" style="width:130px"><label>加价（元）</label><input id="h-extra" type="number" min="0" max="200" value="' + (d.extra || 0) + '"></div>' +
+    '</div>' +
+    '<div class="tip" style="margin:0">基础票价 35 元；晚间（18:00 后）+10 元，早场（12:00 前）−5 元，再加上此处设置的影厅加价。</div>';
+  openModal(id ? '编辑影厅' : '新增影厅', body, [
+    { t: '取消', cls: 'ghost', fn: closeModal },
+    {
+      t: '保存', cls: 'primary', fn: () => {
+        const name = $('#h-name').value.trim();
+        if (!name) { toast('请填写影厅名称', 'err'); return; }
+        const rows = Math.max(2, Math.min(20, parseInt($('#h-rows').value, 10) || 8));
+        const cols = Math.max(4, Math.min(24, parseInt($('#h-cols').value, 10) || 12));
+        const data = {
+          name, type: $('#h-type').value, rows, cols,
+          extra: Math.max(0, parseInt($('#h-extra').value, 10) || 0)
+        };
+        if (id) Object.assign(hallById(id), data);
+        else state.halls.push(Object.assign({ id: uid('H') }, data));
+        save(); closeModal(); render(); toast(id ? '影厅已更新' : '影厅已添加', 'ok');
+      }
+    }
+  ]);
+}
+
+function deleteHall(id) {
+  const h = hallById(id);
+  if (!h) return;
+  const related = state.shows.filter(s => s.hallId === id);
+  const hasPaid = state.orders.some(o => o.status === 'paid' && related.some(s => s.id === o.showId));
+  if (hasPaid) { toast('该影厅仍有已售出订单，无法删除', 'err'); return; }
+  if (state.halls.length <= 1) { toast('至少保留一个影厅', 'err'); return; }
+  openConfirm('删除影厅？', esc(h.name) + ' 及其 ' + related.length + ' 个场次将被删除。', () => {
+    state.halls = state.halls.filter(x => x.id !== id);
+    state.shows = state.shows.filter(s => s.hallId !== id);
+    if (state.buy.showId && !showById(state.buy.showId)) { state.buy.showId = null; state.buy.seats = []; }
+    save(); render(); toast('已删除影厅', 'ok');
+  });
+}
+
+/* =========================================================
+   组件：弹层 / 电影票 / toast
+   ========================================================= */
+function openModal(title, bodyHTML, actions) {
+  const root = $('#modalRoot');
+  root.innerHTML = '<div class="overlay" data-overlay><div class="modal">' +
+    '<div class="modal-h"><h3>' + title + '</h3><button class="x" data-close>×</button></div>' +
+    '<div class="modal-b">' + bodyHTML + '</div>' +
+    (actions ? '<div class="modal-f">' + actions.map((a, i) =>
+      '<button class="btn ' + (a.cls || '') + '" data-mact="' + i + '">' + a.t + '</button>').join('') + '</div>' : '') +
+    '</div></div>';
+  const ov = $('[data-overlay]');
+  ov.addEventListener('click', ev => {
+    if (ev.target === ov) { closeModal(); return; }
+    if (ev.target.closest('[data-close]')) { closeModal(); return; }
+    const mb = ev.target.closest('[data-mact]');
+    if (mb && actions) actions[+mb.dataset.mact].fn();
+  });
+}
+
+function closeModal() { $('#modalRoot').innerHTML = ''; }
+
+function openConfirm(title, text, onOk) {
+  openModal(title, '<div style="font-size:13.5px;color:#b9c5d6;line-height:1.8">' + text + '</div>', [
+    { t: '取消', cls: 'ghost', fn: closeModal },
+    { t: '确认', cls: 'primary', fn: () => { closeModal(); onOk(); } }
+  ]);
+}
+
+function openTicket(order, readonly) {
+  const show = showById(order.showId);
+  const movie = show ? movieById(show.movieId) : null;
+  const hall = show ? hallById(show.hallId) : null;
+  const created = new Date(order.createdAt);
+  const timeTxt = created.getFullYear() + '-' + pad2(created.getMonth() + 1) + '-' + pad2(created.getDate()) +
+    ' ' + pad2(created.getHours()) + ':' + pad2(created.getMinutes());
+  const ticket =
+    '<div class="ticket">' +
+    '<div class="ticket-top"><div><div class="cn">星幕影城</div><div class="en">STARMUX CINEMA</div></div>' +
+    '<div style="text-align:right"><div class="cn" style="font-size:13px">' + (order.status === 'paid' ? '电子取票凭证' : '已退票') + '</div>' +
+    '<div class="en">E-TICKET</div></div></div>' +
+    '<div class="ticket-body">' +
+    '<div class="ticket-movie">' + (movie ? esc(movie.name) : '—') + '</div>' +
+    '<div class="ticket-sub">' + (show ? show.date + ' ' + weekOf(show.date) + ' ' + show.time : '—') +
+    ' · ' + (hall ? esc(hall.name) + ' ' + hall.type : '—') + '</div>' +
+    '<div class="ticket-seats">' + order.seats.map(s => '<span>' + s + '</span>').join('') + '</div>' +
+    '<div class="perf"></div>' +
+    '<div class="tk-grid">' +
+    '<div><span>订单号</span><b class="mono">' + order.id + '</b></div>' +
+    '<div><span>取票手机号</span><b>' + esc(order.phone) + '</b></div>' +
+    '<div><span>张数</span><b>' + order.seats.length + ' 张</b></div>' +
+    '<div><span>金额</span><b>' + money(order.amount) + '</b></div>' +
+    '<div><span>下单时间</span><b style="font-size:12.5px">' + timeTxt + '</b></div>' +
+    '<div><span>状态</span><b style="color:' + (order.status === 'paid' ? '#127a4a' : '#888') + '">' + (order.status === 'paid' ? '已支付' : '已退票') + '</b></div>' +
+    '</div>' +
+    '<div class="code-box"><div class="lb">取 票 码</div><div class="code">' + order.code + '</div></div>' +
+    '</div></div>';
+  openModal(readonly ? '订单凭证' : '购票成功', ticket, [
+    { t: readonly ? '关闭' : '完成', cls: 'primary', fn: closeModal }
+  ]);
+}
+
+let toastTimer = null;
+function toast(msg, type) {
+  const box = $('#toast');
+  const el = document.createElement('div');
+  el.className = 'toast-item ' + (type || '');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 320); }, 2400);
+}
+
+function exportData() {
+  const data = {
+    导出时间: new Date().toLocaleString('zh-CN'),
+    影片: state.movies,
+    影厅: state.halls,
+    场次: state.shows,
+    订单: state.orders
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '星幕影城数据_' + todayISO() + '.json';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast('数据已导出为 JSON 文件', 'ok');
+}
+
+/* =========================================================
+   启动
+   ========================================================= */
+function boot() {
+  state = load();
+  if (!state) {
+    state = seedState();
+    seedDemoOrders();
+    save();
+  }
+  if (!state.buy) state.buy = { movieId: null, showId: null, seats: [], date: todayISO() };
+  if (!state.tab) state.tab = 'buy';
+  // 清理已失效的选中状态
+  if (state.buy.movieId && !movieById(state.buy.movieId)) state.buy.movieId = null;
+  if (state.buy.showId && !showById(state.buy.showId)) { state.buy.showId = null; state.buy.seats = []; }
+  render();
+}
+
+/* 重置入口：控制台执行 resetCinema() 可恢复演示数据 */
+window.resetCinema = function () {
+  localStorage.removeItem(KEY);
+  location.reload();
+};
+
+boot();
+</script>
+</body>
+</html>
